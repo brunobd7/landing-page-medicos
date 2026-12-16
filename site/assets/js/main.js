@@ -1,9 +1,11 @@
 /* Monta o conteúdo das páginas a partir de assets/js/dados.js.
-   Não é preciso editar este arquivo para trocar dados. */
+   Não é preciso editar este arquivo para trocar textos ou dados. */
 (function () {
   'use strict';
   var S = window.SITE;
   if (!S) return;
+  var C = S.contato || {};
+  var P = S.profissionais || [];
 
   // ---------- utilidades ----------
   function esc(v) {
@@ -12,139 +14,150 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function digitos(v) { return String(v || '').replace(/\D/g, ''); }
-  function waHref(p) {
-    return 'https://wa.me/' + digitos(p.whatsappNumero) + '?text=' + encodeURIComponent(S.mensagemWhatsApp || '');
+  function waHref() {
+    return 'https://wa.me/' + digitos(C.whatsappNumero) + '?text=' + encodeURIComponent(C.mensagemWhatsApp || '');
   }
-  function mapsHref(end) {
-    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(end);
-  }
+  function mapsHref(end, url) { if (url) return url; return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(end); }
   function $(sel) { return document.querySelector(sel); }
+  function all(sel, fn) { document.querySelectorAll(sel).forEach(fn); }
   function render(sel, html) { var el = $(sel); if (el) el.innerHTML = html; }
+  function porId(id) { for (var i = 0; i < P.length; i++) if (P[i].id === id) return P[i]; return null; }
+  function registro(p) {
+    return [p.titulo, p.crm, p.rqe ? 'RQE ' + p.rqe : ''].filter(Boolean).join(' | ');
+  }
 
   var I = {
-    pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A98276" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
-    pinG: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34452F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
-    wa: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1z"/></svg>',
-    tel: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34452F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
-    mail: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34452F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
-    ig: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34452F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></svg>',
-    hora: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34452F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+    wa: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8a9.2 9.2 0 0 0-7.9 13.9L2.8 21.2l4.6-1.2A9.2 9.2 0 1 0 12 2.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.9 7.4c.2-.3.5-.4.8-.4h.5c.2 0 .4.1.5.4l.9 2c.1.3.1.5-.1.7l-.6.7c-.1.2-.1.4 0 .6.7 1.2 1.7 2.1 2.9 2.7.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.7-.1l2 .9c.3.1.4.3.4.6 0 .6-.3 1.4-.9 1.8-.7.5-1.8.6-3.2.1-1.7-.6-3.2-1.9-4.2-3.3-.9-1.2-1.4-2.5-1.4-3.5 0-.8.3-1.4.6-1.7z" fill="currentColor"/></svg>',
+    tel: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#35483E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    mail: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#35483E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+    ig: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#35483E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></svg>',
+    hora: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#35483E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    waG: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8a9.2 9.2 0 0 0-7.9 13.9L2.8 21.2l4.6-1.2A9.2 9.2 0 1 0 12 2.8z" fill="none" stroke="#35483E" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.9 7.4c.2-.3.5-.4.8-.4h.5c.2 0 .4.1.5.4l.9 2c.1.3.1.5-.1.7l-.6.7c-.1.2-.1.4 0 .6.7 1.2 1.7 2.1 2.9 2.7.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.7-.1l2 .9c.3.1.4.3.4.6 0 .6-.3 1.4-.9 1.8-.7.5-1.8.6-3.2.1-1.7-.6-3.2-1.9-4.2-3.3-.9-1.2-1.4-2.5-1.4-3.5 0-.8.3-1.4.6-1.7z" fill="#35483E"/></svg>'
   };
 
-  function foto(src, alt, etiqueta, classe) {
-    if (src) {
-      return '<div class="foto ' + classe + '"><img src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async"></div>';
-    }
-    return '<div class="foto ' + classe + '" role="img" aria-label="' + esc(alt) + '">' +
-      (etiqueta ? '<span class="foto__etiqueta">' + esc(etiqueta) + '</span>' : '') + '</div>';
+  function foto(src, alt, classe, reserva) {
+    // Se a imagem não carregar, tenta a reserva; sem reserva, mostra só o fundo bege (sem ícone quebrado).
+    var onerr = reserva
+      ? 'this.onerror=function(){this.remove()};this.src=\'' + esc(reserva) + '\''
+      : 'this.remove()';
+    if (src) return '<div class="foto ' + classe + '"><img src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async" onerror="' + onerr + '"></div>';
+    return '<div class="foto ' + classe + '" role="img" aria-label="' + esc(alt) + '"><span class="foto__etiqueta">[Fotografia]</span></div>';
   }
-  function logo(src, alt) {
-    return src ? '<img class="logo-img" src="' + esc(src) + '" alt="' + esc(alt) + '">'
-               : '<span class="logo-ph">[LOGOTIPO]</span>';
+  function logo() {
+    var marca = (S.marca || '').split('|');
+    var img = S.logo ? '<img src="' + esc(S.logo) + '" alt="">' : '<span class="logo-ph" aria-hidden="true"></span>';
+    return img + '<span class="logo__nome"><strong>' + esc((marca[0] || '').trim()) + '</strong>' +
+      (marca[1] ? '<span>' + esc(marca[1].trim()) + '</span>' : '') + '</span>';
   }
-  function canais(p, comHorario) {
-    var h = '<div class="canais">';
-    h += '<a class="canal" href="tel:+' + digitos(p.telefoneNumero) + '">' + I.tel +
-         '<span class="canal__txt"><small>Telefone</small><strong>' + esc(p.telefone) + '</strong></span></a>';
-    h += '<a class="canal" href="mailto:' + esc(p.email) + '">' + I.mail +
-         '<span class="canal__txt"><small>E-mail profissional</small><strong>' + esc(p.email) + '</strong></span></a>';
-    if (p.instagram) {
-      h += '<a class="canal" href="https://instagram.com/' + esc(p.instagramUsuario) + '" target="_blank" rel="noopener">' + I.ig +
-           '<span class="canal__txt"><small>Instagram profissional</small><strong>' + esc(p.instagram) + '</strong></span></a>';
-    }
-    if (comHorario && p.horarios) {
-      h += '<div class="canal">' + I.hora +
-           '<span class="canal__txt"><small>Horários de atendimento</small><strong>' + esc(p.horarios) + '</strong></span></div>';
-    }
-    return h + '</div>';
-  }
-  function btnWa(p, texto, extra) {
-    return '<a class="btn btn--primario ' + (extra || '') + '" href="' + waHref(p) + '" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp com ' + esc(p.nome) + '">' + I.wa + esc(texto) + '</a>';
+  function canal(href, icone, rotulo, valor, externo) {
+    var tag = href ? 'a' : 'div';
+    var attrs = href ? ' href="' + href + '"' + (externo ? ' target="_blank" rel="noopener"' : '') : '';
+    return '<' + tag + ' class="canal"' + attrs + '>' + icone +
+      '<span class="canal__txt"><small>' + esc(rotulo) + '</small><strong>' + valor + '</strong></span></' + tag + '>';
   }
 
-  var P = S.profissionais || [];
+  // ---------- comum a todas as páginas ----------
+  all('[data-logo]', function (el) { el.innerHTML = logo(); el.setAttribute('aria-label', S.marca + ' — início'); });
+  all('[data-ano]', function (el) { el.textContent = S.ano; });
+  all('[data-marca]', function (el) { el.textContent = S.marca; });
+  all('[data-aviso]', function (el) { el.textContent = S.aviso; });
+  all('[data-privacidade]', function (el) { el.setAttribute('href', S.politicaPrivacidadeUrl || '#'); });
+  all('[data-whatsapp]', function (el) { el.setAttribute('href', waHref()); el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener'); });
 
-  // ---------- comum ----------
-  document.querySelectorAll('[data-logo]').forEach(function (el) { el.innerHTML = logo(S.logo, S.marca); });
-  document.querySelectorAll('[data-logo-claro]').forEach(function (el) { el.innerHTML = logo(S.logoClaro || S.logo, S.marca); });
-  document.querySelectorAll('[data-ano]').forEach(function (el) { el.textContent = S.ano; });
-  document.querySelectorAll('[data-marca]').forEach(function (el) { el.textContent = S.marca; });
-  document.querySelectorAll('[data-rt]').forEach(function (el) { el.textContent = S.responsavelTecnico; });
-  document.querySelectorAll('[data-privacidade]').forEach(function (el) { el.setAttribute('href', S.politicaPrivacidadeUrl || '#'); });
+  // Identificação institucional (CFM 2.336/2023): faixa na página e rodapé
+  var diretor = P.filter(function (p) { return /diretor/i.test(p.cargo || ''); })[0];
+  render('#ident', '<span><strong>' + esc(S.marca) + '</strong></span>' +
+    '<span>Registro CRM-GO: ' + esc(S.registroClinicaCRM) + '</span>' +
+    (diretor ? '<span>' + esc(diretor.cargo) + ': ' + esc(diretor.nome.replace(/^Dra?\.\s*/, '')) + ' | ' + esc(registro(diretor)) + '</span>' : ''));
+  render('#footer-ident', '<strong>' + esc(S.marca) + '</strong><br>Registro do estabelecimento no CRM-GO: ' + esc(S.registroClinicaCRM) + '<br>' +
+    P.map(function (p) {
+      return (p.cargo ? esc(p.cargo) + ': ' : '') + esc(p.nome.replace(/^Dra?\.\s*/, '')) + ' | ' + esc(registro(p));
+    }).join('<br>'));
 
-  // ---------- página principal ----------
-  render('#hero-foto', foto(S.fotoAmbiente, 'Ambiente do consultório com luz natural', '[Fotografia — ambiente do consultório, luz natural]', 'hero__foto'));
+  // ---------- Sobre nós ----------
+  var SB = S.sobre;
+  if (SB) {
+    render('#sobre-texto', SB.texto.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
+      '<p class="sobre__destaque">' + esc(SB.destaque) + '</p>');
+    render('#sobre-mvv', [['Missão', SB.missao], ['Visão', SB.visao], ['Valores', SB.valores]].map(function (m) {
+      return '<div class="mvv__item"><h3>' + m[0] + '</h3><p>' + esc(m[1]) + '</p></div>';
+    }).join(''));
+  }
 
+  // ---------- Hero ----------
+  render('#hero-foto', foto(S.fotoAmbiente, 'Ambiente da clínica Goulart Rocha, com luz natural', 'hero__foto', S.fotoAmbienteReserva));
+
+  // ---------- Corpo clínico ----------
   render('#lista-perfis', P.map(function (p) {
     return '<article class="perfil">' +
-      foto(p.foto, 'Fotografia profissional de ' + p.nome, '[Fotografia profissional]', 'perfil__foto') +
+      foto(p.foto, 'Fotografia de ' + p.nome, 'perfil__foto') +
       '<div class="perfil__corpo">' +
-        '<div class="perfil__cab"><span class="rotulo">' + esc(p.titulo) + '</span>' +
-        '<h3 class="perfil__nome">' + esc(p.nome) + '</h3>' +
-        '<span class="perfil__crm">CRM ' + esc(p.crm) + '</span></div>' +
-        '<ul class="chips" aria-label="Especialidades">' + p.especialidades.map(function (e) { return '<li class="chip">' + esc(e.nome) + '</li>'; }).join('') + '</ul>' +
-        '<p class="perfil__bio">' + esc(p.bio) + '</p>' +
-        '<ul class="perfil__locais"><li class="perfil__locais-titulo">Locais de atendimento</li>' +
-          p.locais.map(function (l) { return '<li>' + I.pin + esc(l.nome) + '</li>'; }).join('') + '</ul>' +
-        '<div class="perfil__acoes">' + btnWa(p, 'WhatsApp') + '<a class="btn btn--contorno" href="#contato">Outros contatos</a></div>' +
+        '<div class="perfil__cab"><h3 class="perfil__nome">' + esc(p.nome) + '</h3>' +
+        '<span class="perfil__registro">' + esc(registro(p)) + (p.cargo ? ' · ' + esc(p.cargo) : '') + '</span></div>' +
+        '<div class="perfil__bio">' + p.bio.map(function (b) { return '<p>' + esc(b) + '</p>'; }).join('') + '</div>' +
+        '<div class="frentes"><div class="frentes__titulo">Frentes de atendimento</div><ul>' +
+          p.frentes.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>' +
+        (p.formacao ? '<p class="perfil__formacao"><strong>Formação:</strong> ' + esc(p.formacao) + '</p>' : '') +
+        '<div class="perfil__acoes">' +
+          '<a class="btn btn--primario" href="' + waHref() + '" target="_blank" rel="noopener">' + I.wa + 'Agende sua consulta</a>' +
+          (p.instagram ? '<a class="btn btn--contorno" href="https://instagram.com/' + esc(p.instagramUsuario) + '" target="_blank" rel="noopener" aria-label="Instagram de ' + esc(p.nome) + '">Instagram</a>' : '') +
+        '</div>' +
       '</div></article>';
   }).join(''));
 
-  render('#lista-especialidades', P.map(function (p) {
-    return '<div class="esp__card"><div><span class="rotulo">' + esc(p.titulo) + '</span>' +
-      '<div class="esp__nome-prof">' + esc(p.nome) + '</div></div>' +
-      '<ul class="esp__lista">' + p.especialidades.map(function (e) {
-        return '<li><strong>' + esc(e.nome) + '</strong>' + (e.resumo ? '<span>' + esc(e.resumo) + '</span>' : '') + '</li>';
-      }).join('') + '</ul></div>';
+  // ---------- Tratamentos e cuidados ----------
+  render('#lista-tratamentos', (S.tratamentos || []).map(function (t) {
+    var nomes = (t.profissionais || []).map(function (id) { var p = porId(id); return p ? p.nomeCurto : ''; }).filter(Boolean);
+    return '<article class="trat"><h3>' + esc(t.nome) + '</h3><p>' + esc(t.descricao) + '</p>' +
+      (nomes.length ? '<span class="trat__prof">Com ' + esc(nomes.join(' e ')) + '</span>' : '') + '</article>';
   }).join(''));
 
-  render('#lista-locais', P.map(function (p) {
-    return '<div class="locais__grupo"><div class="locais__cab"><h3>' + esc(p.nome) + '</h3><span>' + esc(p.titulo) + '</span></div>' +
-      '<div class="locais__grid">' + p.locais.map(function (l) {
-        return '<div class="local"><div class="local__topo"><span class="local__icone">' + I.pinG + '</span>' +
-          '<div><div class="local__nome">' + esc(l.nome) + '</div><div class="local__end">' + esc(l.endereco) + '</div></div></div>' +
-          '<a class="textlink" href="' + mapsHref(l.endereco) + '" target="_blank" rel="noopener" aria-label="Ver localização de ' + esc(l.nome) + ' no Google Maps">Ver localização</a></div>';
-      }).join('') + '</div></div>';
-  }).join(''));
+  // ---------- Tecnologias ----------
+  var T = S.tecnologias;
+  if (T) {
+    render('#tec-texto', '<p>' + esc(T.texto) + '</p><p class="tec__frase">' + esc(T.frase) + '</p>');
+    render('#lista-equipamentos', T.equipamentos.map(function (e) {
+      return '<li><strong>' + esc(e.nome) + '</strong><span>' + esc(e.tipo) + '</span></li>';
+    }).join(''));
+  }
 
-  render('#lista-contatos', P.map(function (p) {
-    return '<div class="contato"><div><span class="rotulo">' + esc(p.titulo) + '</span>' +
-      '<div class="contato__nome">' + esc(p.nome) + '</div></div>' +
-      btnWa(p, 'Conversar no WhatsApp', 'btn--lg') + canais(p, false) + '</div>';
-  }).join(''));
+  // ---------- Clubes ----------
+  if (S.clubes) {
+    render('#clubes-titulo', esc(S.clubes.titulo));
+    render('#clubes-texto', esc(S.clubes.texto));
+  }
 
-  render('#footer-profissionais', P.map(function (p) {
-    return '<div class="footer__prof"><strong>' + esc(p.nome) + '</strong><span>CRM ' + esc(p.crm) + '</span></div>';
-  }).join(''));
-  render('#footer-contatos', '<span class="footer__titulo">Contatos</span>' + P.map(function (p) {
-    return '<div class="footer__grupo"><span>' + esc(p.nome) + '</span>' +
-      '<a class="footer__link" href="' + waHref(p) + '" target="_blank" rel="noopener">' + esc(p.whatsapp) + '</a>' +
-      '<a class="footer__link" href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a></div>';
-  }).join(''));
+  // ---------- Contato ----------
+  var canaisHtml = '<div class="canais">' +
+    canal(waHref(), I.waG, 'WhatsApp', esc(C.whatsapp), true) +
+    (C.telefone ? canal('tel:+' + digitos(C.telefoneNumero), I.tel, 'Telefone', esc(C.telefone)) : '') +
+    (C.email ? canal('mailto:' + esc(C.email), I.mail, 'E-mail', esc(C.email)) : '') +
+    (C.horarios && C.horarios.length ? canal('', I.hora, 'Horários de atendimento', C.horarios.map(esc).join('<br>')) : '') +
+    P.filter(function (p) { return p.instagram; }).map(function (p) {
+      return canal('https://instagram.com/' + esc(p.instagramUsuario), I.ig, 'Instagram — ' + p.nomeCurto, esc(p.instagram), true);
+    }).join('') + '</div>';
+  var locaisHtml = (C.locais || []).map(function (l) {
+    return '<div class="local"><strong>' + esc(l.nome) + '</strong><span>' + esc(l.endereco) + '</span>' +
+      '<a class="textlink" href="' + mapsHref(l.endereco, l.mapsUrl) + '" target="_blank" rel="noopener" aria-label="Ver localização de ' + esc(l.nome) + ' no Google Maps">Ver localização</a></div>';
+  }).join('');
 
-  // ---------- página de contato ----------
-  render('#contato-pagina', P.map(function (p) {
-    var esp = p.especialidades.map(function (e) { return e.nome; }).join(', ');
-    return '<article class="contato contato-pg__card">' +
-      '<div class="contato-pg__cab">' + foto(p.foto, 'Fotografia de ' + p.nome, '', 'contato-pg__avatar') +
-        '<div><span class="rotulo">' + esc(p.titulo) + '</span><h2 class="contato__nome">' + esc(p.nome) + '</h2>' +
-        '<span class="perfil__crm">' + esc(esp) + ' · CRM ' + esc(p.crm) + '</span></div></div>' +
-      btnWa(p, 'Conversar no WhatsApp', 'btn--lg') + canais(p, true) +
-      '<div class="contato-pg__locais"><span class="perfil__locais-titulo">Locais de atendimento</span>' +
-        p.locais.map(function (l) {
-          return '<div class="contato-pg__local"><div><strong>' + esc(l.nome) + '</strong><span>' + esc(l.endereco) + '</span></div>' +
-            '<a class="textlink" href="' + mapsHref(l.endereco) + '" target="_blank" rel="noopener" aria-label="Ver localização de ' + esc(l.nome) + ' no Google Maps">Ver localização</a></div>';
-        }).join('') + '</div></article>';
-  }).join(''));
+  render('#contato-canais', '<h3 class="cartao__titulo">Fale com a clínica</h3>' +
+    '<a class="btn btn--primario btn--lg" href="' + waHref() + '" target="_blank" rel="noopener">' + I.wa + 'Agende pelo WhatsApp</a>' + canaisHtml);
+  render('#contato-local', '<h3 class="cartao__titulo">Localização</h3>' + locaisHtml);
+
+  render('#footer-contatos', '<span class="footer__titulo">Contato</span>' +
+    '<a class="footer__link" href="' + waHref() + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.whatsapp) + '</a>' +
+    (C.horarios || []).map(function (h) { return '<span>' + esc(h) + '</span>'; }).join('') +
+    (C.locais || []).map(function (l) { return '<a class="footer__link" href="' + mapsHref(l.endereco, l.mapsUrl) + '" target="_blank" rel="noopener">' + esc(l.nome) + '</a>'; }).join(''));
 
   // ---------- menu mobile ----------
   var toggle = $('.nav-toggle'), menu = $('.nav-mobile');
   if (toggle && menu) {
-    function setOpen(open) {
+    var setOpen = function (open) {
       menu.classList.toggle('is-open', open);
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
-    }
+    };
     toggle.addEventListener('click', function () { setOpen(!menu.classList.contains('is-open')); });
     menu.addEventListener('click', function (e) { if (e.target.closest('a')) setOpen(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
